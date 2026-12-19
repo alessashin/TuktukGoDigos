@@ -4,6 +4,7 @@ import {
   escapeHtml,
   formatDateTime,
   formatPhp,
+  mountSuperadminSwitcher,
   setInlineError,
   showToast,
   statusBadge,
@@ -475,10 +476,11 @@ document.getElementById('logoutBtn').addEventListener('click', async () => {
 async function bootstrap() {
   try {
     const { user } = await apiRequest('/api/v1/auth/me');
-    if (user.role !== 'admin') {
+    if (user.role !== 'admin' && user.role !== 'superadmin') {
       window.location.href = user.role === 'driver' ? '/driver' : '/passenger';
       return;
     }
+    mountSuperadminSwitcher(user, '/admin');
     document.getElementById('adminUserPill').textContent = user.full_name;
     await loadOverview();
 

@@ -40,8 +40,9 @@ SESSION_SECRET=your-long-random-secret               # Optional (auto-persisted 
 
 | Role | Email | Password | Notes |
 | :--- | :--- | :--- | :--- |
+| **Superadmin** | `super@tuktukgo.local` | `Super123!` | Command center (`/superadmin`) + floating role-preview bar across all 4 portals |
 | **Admin (LGU)** | `admin@padyakgo.local` | `Admin123!` | Full LGU portal (`/admin`) |
-| **Driver (Verified)** | `driver@padyakgo.local` | `Driver123!` | UM-Digos Market TODA • Body `DG-104` • `MTOP-2026-088` (`/driver`) |
+| **Driver (Verified)** | `driver@padyakgo.local` | `Driver123!` | UM-Digos Market TODA • Body `DG-104` • `MTOP-2026-088` • GCash enabled (`/driver`) |
 | **Driver (Pending)** | `pending.driver@padyakgo.local` | `Driver123!` | Digos Public Market TODA • Body `DG-219` (ready for Admin verification demo) |
 | **Passenger** | `passenger@padyakgo.local` | `Pass123!` | Student discount (20% automatic) (`/passenger`) |
 
