@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F4C5C" />
+  <title>Driver — TuktukGo (DigosRide)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="topbar grab-topbar">
+    <a class="brand" href="/driver">
+      <span class="brand-mark">TG</span>
+      <span>
+        TuktukGo Driver
+        <span class="brand-sub">Digos TODA Dispatch</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <span class="user-pill">
+        <span class="live-dot" id="sseDot"></span>
+        <span id="driverHeaderName">Loading...</span>
+      </span>
+      <button type="button" class="btn btn-topbar mobile-hide" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <div id="offlineBanner" class="offline-banner hidden">
+    Offline Mode — Reconnect to receive dispatch requests and stream GPS.
+  </div>
+
+  <main class="grab-shell">
+    <!-- Full-Screen Map Stage -->
+    <section class="grab-map-stage">
+      <!-- Floating Grab-Driver Style Online / Offline Pill -->
+      <div class="floating-online-wrap">
+        <button type="button" class="floating-online-pill" id="floatingOnlineBtn">
+          <span class="floating-online-dot"></span>
+          <span id="floatingOnlineLabel">Offline • Tap to Go Online</span>
+        </button>
+      </div>
+
+      <div class="map-overlay-bar" style="top:64px;">
+        <div class="map-pill" id="driverCoordsPill">GPS: Digos City Center</div>
+        <button type="button" class="btn btn-primary btn-sm" id="topSimulateGpsBtn">Simulate GPS Move</button>
+      </div>
+
+      <!-- Floating Red SOS Button -->
+      <button type="button" class="floating-sos-btn" id="driverSosBtn" aria-label="Trigger Driver SOS">SOS</button>
+
+      <div id="driverMap" class="map-canvas"></div>
+    </section>
+
+    <!-- Grab-Style Collapsible Bottom Sheet & Bottom Tabs -->
+    <aside class="grab-sheet" id="driverSheet">
+      <div class="sheet-handle-bar" id="driverSheetHandle" role="button" tabindex="0">
+        <span class="small" style="font-weight:700;color:var(--teal);" id="driverSheetTitle">Ride Requests</span>
+        <div class="sheet-pill"></div>
+        <span class="small muted" id="driverSheetLabel">Collapse</span>
+      </div>
+
+      <div class="sheet-scroll">
+        <div id="driverError" class="inline-error hidden" role="alert"></div>
+
+        <!-- TAB 1: REQUESTS (Active Trip + GCash Confirm + GPS Sim + Queue) -->
+        <div id="dTabRequests" class="d-tab-panel">
+          <!-- Active Assigned Trip Card -->
+          <section id="driverActiveTripCard" class="card hidden" style="border:2px solid var(--amber);margin-bottom:0.85rem;">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;" id="dActiveTitle">Active Trip</h3>
+                <span class="muted small" id="dActivePassenger"></span>
+              </div>
+              <div id="dActiveBadge"></div>
+            </div>
+
+            <div class="list-item" style="background:var(--bg);margin-bottom:0.7rem;">
+              <div class="small"><strong style="color:var(--teal);">Pickup:</strong> <span id="dActivePickup"></span></div>
+              <div class="small" style="margin-top:0.25rem;"><strong style="color:var(--amber-dark);">Drop-off:</strong> <span id="dActiveDropoff"></span></div>
+              <div class="small muted" style="margin-top:0.4rem;">
+                Locked Fare: <strong id="dActiveFare" style="color:var(--teal);"></strong> &bull;
+                Payment: <strong id="dActivePay"></strong> &bull;
+                Distance: <strong id="dActiveDist"></strong>
+              </div>
+            </div>
+
+            <!-- Driver GCash Reference & Confirmation Toggle -->
+            <div id="driverGcashBox" class="gcash-card hidden" style="margin-bottom:0.75rem;">
+              <div class="gcash-header">
+                <strong style="color:var(--teal);font-size:0.88rem;">GCash Payment Verification</strong>
+                <span id="driverGcashBadge" class="badge badge-amber">Unconfirmed</span>
+              </div>
+              <div class="small">
+                <div><strong>Expected Amount:</strong> <span id="dGcashAmount" style="color:var(--teal);font-weight:800;">₱0.00</span></div>
+                <div style="margin-top:0.25rem;">
+                  <strong>Passenger Ref #:</strong>
+                  <span id="dGcashRefDisplay" class="mono" style="font-weight:700;">Waiting for passenger to enter Ref #...</span>
+                </div>
+              </div>
+              <label class="confirm-toggle-row" id="confirmPaymentRow">
+                <div>
+                  <strong class="small" style="display:block;">Confirm Payment Received</strong>
+                  <span class="muted small">Required before completing a GCash trip</span>
+                </div>
+                <input type="checkbox" id="confirmPaymentToggle" />
+              </label>
+            </div>
+
+            <!-- Lifecycle Action Buttons -->
+            <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.75rem;">
+              <button type="button" class="btn btn-accent hidden" id="btnArriving" style="flex:1;">Mark Arriving</button>
+              <button type="button" class="btn btn-primary hidden" id="btnStartTrip" style="flex:1;">Start Trip</button>
+              <button type="button" class="btn btn-primary hidden" id="btnCompleteTrip" style="flex:1;">Complete Trip</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnDriverCancel">Cancel</button>
+            </div>
+
+            <!-- GPS Movement Simulator -->
+            <div class="list-item" style="background:var(--teal-soft);border-color:var(--teal-border);">
+              <div class="small" style="font-weight:700;color:var(--teal);margin-bottom:0.4rem;">
+                Live GPS &amp; Demo Movement Simulator
+              </div>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" id="simulateGpsBtn" style="flex:1;">Simulate GPS Move</button>
+                <button type="button" class="btn btn-outline btn-sm" id="autoDriveBtn">Auto-Drive: Off</button>
+              </div>
+              <div class="muted small" id="gpsStatusHint" style="margin-top:0.35rem;">
+                Moves your tricycle pin along the Digos route &amp; broadcasts live via SSE.
+              </div>
+            </div>
+          </section>
+
+          <!-- Incoming Booking Queue -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">Incoming Ride Queue</h3>
+                <span class="muted small" id="queueSubtitle">Pre-computed ordinance fares</span>
+              </div>
+              <span class="badge badge-amber" id="queueCountBadge">0 open</span>
+            </div>
+            <div id="bookingQueueList" class="list-stack">
+              <div class="muted small">No open requests right now. New bookings appear instantaneously.</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: SUMMARY (Today's Completed Trips, Cash Total, GCash Total, Total Earnings) -->
+        <div id="dTabSummary" class="d-tab-panel hidden">
+          <section class="card" style="margin-bottom:0.85rem;">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">Today's Earnings Summary</h3>
+                <span class="muted small">Digos City completed trips breakdown</span>
+              </div>
+              <span class="badge badge-teal" id="summaryTripsBadge">0 trips</span>
+            </div>
+
+            <div class="earnings-grid">
+              <div class="list-item" style="background:var(--teal-soft);border-color:var(--teal-border);grid-column:1 / -1;">
+                <div class="muted small">Total Earnings Today</div>
+                <strong id="earningsTotal" style="font-size:1.75rem;color:var(--teal);">₱0.00</strong>
+              </div>
+              <div class="list-item" style="background:var(--bg);">
+                <div class="muted small">Cash Collected</div>
+                <strong id="earningsCash" style="font-size:1.25rem;color:var(--ink);">₱0.00</strong>
+              </div>
+              <div class="list-item" style="background:var(--bg);">
+                <div class="muted small">GCash Received</div>
+                <strong id="earningsGcash" style="font-size:1.25rem;color:var(--amber-dark);">₱0.00</strong>
+              </div>
+              <div class="list-item" style="background:var(--bg);grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;">
+                <span class="small muted">Completed Trips Today</span>
+                <strong id="earningsTrips" style="font-size:1.2rem;color:var(--teal);">0</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h3 style="margin:0;">Recent Trips</h3>
+            </div>
+            <div id="driverHistoryList" class="list-stack">
+              <div class="muted small">No completed trips yet.</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 3: PROFILE (Edit Phone & GCash + View TODA/Body#/Plate#/MTOP# & Verification) -->
+        <div id="dTabProfile" class="d-tab-panel hidden">
+          <section class="card" style="margin-bottom:0.85rem;">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;" id="driverTodaTitle">Loading TODA...</h3>
+                <span class="muted small">Official Digos City Franchise Record</span>
+              </div>
+              <div id="driverVerifyBadge"></div>
+            </div>
+
+            <div class="list-item" style="background:var(--bg);margin-bottom:0.85rem;">
+              <div class="form-row small">
+                <div><span class="muted">Body #:</span> <strong class="mono" id="profBodyNum">—</strong></div>
+                <div><span class="muted">Plate #:</span> <strong class="mono" id="profPlateNum">—</strong></div>
+                <div style="grid-column:1 / -1;margin-top:0.25rem;">
+                  <span class="muted">MTOP Franchise #:</span> <strong class="mono" id="profMtopNum">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div id="driverProfileError" class="inline-error hidden"></div>
+            <form id="driverProfileForm">
+              <div class="form-group">
+                <label for="dProfPhone">Driver Mobile Number</label>
+                <input id="dProfPhone" type="tel" required />
+              </div>
+              <div class="form-group">
+                <label for="dProfGcashName">GCash Account Name</label>
+                <input id="dProfGcashName" type="text" placeholder="e.g. Ramon Dela Cruz" />
+              </div>
+              <div class="form-group">
+                <label for="dProfGcashNum">GCash Mobile Number</label>
+                <input id="dProfGcashNum" type="tel" placeholder="e.g. 0918-442-1904" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="saveDriverProfileBtn">Save Driver &amp; GCash Details</button>
+            </form>
+
+            <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border);">
+              <button type="button" class="btn btn-ghost btn-block btn-sm" id="mobileDriverLogoutBtn">Sign Out</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar (Requests | Summary | Profile) -->
+      <nav class="grab-nav" aria-label="Driver navigation">
+        <button type="button" class="grab-nav-btn active" data-dtab="requests">
+          <span class="grab-nav-icon">🛎️</span>
+          <span>Requests</span>
+        </button>
+        <button type="button" class="grab-nav-btn" data-dtab="summary">
+          <span class="grab-nav-icon">💵</span>
+          <span>Summary</span>
+        </button>
+        <button type="button" class="grab-nav-btn" data-dtab="profile">
+          <span class="grab-nav-icon">🪪</span>
+          <span>Profile</span>
+        </button>
+      </nav>
+    </aside>
+  </main>
+
+  <!-- Driver SOS Modal -->
+  <div id="driverSosModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3 style="color:var(--sos);margin:0;">Driver SOS Emergency</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeDriverSosBtn">Close</button>
+      </div>
+      <div id="driverSosError" class="inline-error hidden"></div>
+      <div class="form-group">
+        <label for="driverSosMsg">Emergency Details</label>
+        <textarea id="driverSosMsg">Driver Emergency SOS — requesting immediate LGU / PNP assistance.</textarea>
+      </div>
+      <div id="driverHotlinesBox" style="margin-bottom:0.85rem;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelDriverSosBtn">Cancel</button>
+        <button type="button" class="btn btn-sos" id="sendDriverSosBtn">Send SOS Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="/js/driver.js"></script>
+</body>
+</html>

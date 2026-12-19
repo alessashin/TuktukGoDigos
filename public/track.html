@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F4C5C" />
+  <title>Live Trip Tracker — TuktukGo (DigosRide)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">TG</span>
+      <span>
+        TuktukGo Live Tracker
+        <span class="brand-sub">Public Read-Only Commuter Safety Link</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <span class="user-pill">
+        <span class="live-dot" id="sseDot"></span>
+        <span id="sseLabel">Connecting...</span>
+      </span>
+      <a href="/" class="btn btn-topbar">Open App</a>
+    </div>
+  </header>
+
+  <div id="trackErrorWrap" class="hidden" style="max-width:560px;margin:2.5rem auto;padding:0 1rem;">
+    <div class="card">
+      <h2>Trip Link Unavailable</h2>
+      <p class="muted" id="trackErrorText">This shared trip link could not be found.</p>
+      <a href="/" class="btn btn-primary">Return to TuktukGo</a>
+    </div>
+  </div>
+
+  <main class="app-split" id="trackMain">
+    <aside class="app-sidebar">
+      <div id="trackSosBanner" class="sos-banner hidden">
+        <strong>ACTIVE SOS EMERGENCY ALERT</strong>
+        <span id="trackSosMessage" class="small"></span>
+        <span class="small">Call Digos City CDRRMO Rescue 911 immediately if you cannot reach the commuter.</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 style="margin:0;" id="trackTitle">Loading trip...</h3>
+            <span class="muted small" id="trackPassenger"></span>
+          </div>
+          <div id="trackStatusBadge"></div>
+        </div>
+
+        <div class="stepper" id="trackStepper"></div>
+
+        <div style="margin-top:0.75rem;display:grid;gap:0.45rem;font-size:0.88rem;">
+          <div><strong style="color:var(--teal);">Pickup:</strong> <span id="trackPickup">—</span></div>
+          <div><strong style="color:var(--amber-dark);">Drop-off:</strong> <span id="trackDropoff">—</span></div>
+          <div class="muted small">
+            Distance: <strong id="trackDist">—</strong> &bull;
+            Est. ETA: <strong id="trackEta">—</strong> &bull;
+            Locked Fare: <strong id="trackFare" style="color:var(--teal);">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 style="margin:0;">Assigned Driver &amp; Unit</h3>
+          <span class="badge badge-teal">Verified TODA</span>
+        </div>
+        <div id="trackDriverBox" class="muted small">Waiting for a verified driver to accept this trip...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 style="margin:0;">Digos City Emergency Hotlines</h3>
+        </div>
+        <div id="trackHotlines"></div>
+      </div>
+    </aside>
+
+    <section class="map-pane">
+      <div class="map-overlay-bar">
+        <div class="map-pill" id="trackLastPing">Waiting for GPS signal...</div>
+      </div>
+      <div id="trackMap" class="map-canvas"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="/js/track.js"></script>
+</body>
+</html>

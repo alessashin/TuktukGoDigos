@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F4C5C" />
+  <title>Passenger — TuktukGo (DigosRide)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="topbar grab-topbar">
+    <a class="brand" href="/passenger">
+      <span class="brand-mark">TG</span>
+      <span>
+        TuktukGo
+        <span class="brand-sub">Digos City Commuter</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <span class="user-pill">
+        <span class="live-dot" id="sseDot"></span>
+        <span id="userNamePill">Loading...</span>
+      </span>
+      <button type="button" class="btn btn-topbar mobile-hide" id="openOfflineVaultBtn">Safety Vault</button>
+      <button type="button" class="btn btn-topbar mobile-hide" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <div id="offlineBanner" class="offline-banner hidden">
+    <span>Offline Mode — Cached trip, TODA Body # &amp; hotlines available.</span>
+    <button type="button" class="btn btn-sm" style="background:#fff;color:var(--amber-dark);" id="bannerOpenVaultBtn">View Vault</button>
+  </div>
+
+  <main class="grab-shell">
+    <!-- Full-Screen Map Stage -->
+    <section class="grab-map-stage">
+      <div class="map-overlay-bar">
+        <div class="map-pill" id="mapInstructionPill">Tap map: Pickup (P) or drag pins</div>
+        <div class="map-pill" id="onlineDriversCountPill">0 online</div>
+      </div>
+
+      <!-- Always-Accessible Floating Red SOS Button on Map -->
+      <button type="button" class="floating-sos-btn" id="floatingSosBtn" aria-label="Trigger SOS Emergency">SOS</button>
+
+      <div id="passengerMap" class="map-canvas"></div>
+    </section>
+
+    <!-- Collapsible Bottom Sheet (Mobile) / Left Panel (Desktop) -->
+    <aside class="grab-sheet" id="passengerSheet">
+      <div class="sheet-handle-bar" id="sheetToggleHandle" role="button" tabindex="0" aria-label="Toggle booking sheet">
+        <span class="small" style="font-weight:700;color:var(--teal);" id="sheetHeaderTitle">Book a Ride</span>
+        <div class="sheet-pill"></div>
+        <span class="small muted" id="sheetToggleLabel">Collapse</span>
+      </div>
+
+      <div class="sheet-scroll">
+        <!-- TAB 1: BOOK (Active Trip + Booking & Fare Breakdown) -->
+        <div id="pTabBook" class="p-tab-panel">
+          <!-- Active Trip Tracker Card -->
+          <section id="activeTripCard" class="card hidden" style="border:2px solid var(--teal);margin-bottom:0.85rem;">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;" id="activeTripTitle">Active Trip</h3>
+                <span class="muted small" id="activeTripSub"></span>
+              </div>
+              <div id="activeTripBadge"></div>
+            </div>
+
+            <div class="stepper" id="activeTripStepper"></div>
+            <div id="activeDriverInfo"></div>
+
+            <div class="list-item" style="background:var(--bg);margin:0.65rem 0;">
+              <div class="small"><strong style="color:var(--teal);">Pickup:</strong> <span id="activePickupText"></span></div>
+              <div class="small" style="margin-top:0.25rem;"><strong style="color:var(--amber-dark);">Drop-off:</strong> <span id="activeDropoffText"></span></div>
+              <div class="small muted" style="margin-top:0.4rem;">
+                Distance: <strong id="activeDistText"></strong> &bull;
+                ETA: <strong id="activeEtaText"></strong> &bull;
+                Locked Fare: <strong id="activeFareText" style="color:var(--teal);"></strong>
+              </div>
+            </div>
+
+            <!-- Active Trip GCash Manual Payment Panel -->
+            <div id="activeGcashBox" class="gcash-card hidden" style="margin-bottom:0.75rem;">
+              <div class="gcash-header">
+                <strong style="color:var(--teal);font-size:0.9rem;">GCash Manual Payment</strong>
+                <span id="activeGcashStatusBadge" class="badge badge-amber">Awaiting Ref #</span>
+              </div>
+              <div class="gcash-grid">
+                <div class="gcash-qr-box" id="activeGcashQr"></div>
+                <div class="small">
+                  <div class="muted">Send Exact Locked Fare:</div>
+                  <strong style="font-size:1.15rem;color:var(--teal);" id="activeGcashAmount">₱0.00</strong>
+                  <div style="margin-top:0.25rem;">
+                    <strong>GCash Name:</strong> <span id="activeGcashDriverName">Waiting for driver</span>
+                  </div>
+                  <div>
+                    <strong>GCash #:</strong> <span class="mono" id="activeGcashDriverNum">—</span>
+                  </div>
+                </div>
+              </div>
+              <div class="input-with-action">
+                <input id="activeGcashRefInput" type="text" placeholder="Enter GCash Reference Number" />
+                <button type="button" class="btn btn-primary btn-sm" id="saveActiveGcashRefBtn">Save Ref #</button>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+              <button type="button" class="btn btn-primary btn-sm" id="shareTripBtn" style="flex:1;">Share Live Trip</button>
+              <a id="openTrackLinkBtn" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Tracker</a>
+              <button type="button" class="btn btn-sos btn-sm" id="tripSosBtn">SOS</button>
+              <button type="button" class="btn btn-ghost btn-sm hidden" id="cancelTripBtn">Cancel</button>
+              <button type="button" class="btn btn-outline btn-sm" id="reportActiveBtn">Report</button>
+            </div>
+          </section>
+
+          <!-- Booking Form Card -->
+          <section id="bookingFormCard" class="card">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">Where to in Digos?</h3>
+                <span class="muted small">Tap map, use GPS, or pick a landmark</span>
+              </div>
+              <span class="badge badge-teal" id="discountBadge">Regular</span>
+            </div>
+
+            <div id="bookingError" class="inline-error hidden" role="alert"></div>
+
+            <div style="display:flex;gap:0.45rem;margin-bottom:0.75rem;">
+              <button type="button" class="btn btn-primary btn-sm" id="modePickupBtn" style="flex:1;">Pin Pickup (P)</button>
+              <button type="button" class="btn btn-outline btn-sm" id="modeDropoffBtn" style="flex:1;">Pin Drop-off (D)</button>
+            </div>
+
+            <div class="form-group">
+              <label for="pickupAddress">Pickup Location</label>
+              <div class="input-with-action">
+                <input id="pickupAddress" type="text" placeholder="Tap map or pick a Digos landmark" />
+                <button type="button" class="gps-btn" id="useMyLocationBtn" title="Use My Current Location">
+                  GPS
+                </button>
+              </div>
+              <div class="chip-row" style="margin-top:0.4rem;" id="pickupPresets"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="dropoffAddress">Drop-off Destination</label>
+              <input id="dropoffAddress" type="text" placeholder="Tap map or pick a Digos landmark" />
+              <div class="chip-row" style="margin-top:0.4rem;" id="dropoffPresets"></div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="bookingType">Booking Mode</label>
+                <select id="bookingType">
+                  <option value="now">Book Now</option>
+                  <option value="scheduled">Schedule Later</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="tripType">Trip Type</label>
+                <select id="tripType">
+                  <option value="regular">Regular Fare</option>
+                  <option value="special">Special Trip (Solo)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group hidden" id="scheduledAtGroup">
+              <label for="scheduledAt">Scheduled Pickup Date &amp; Time</label>
+              <input id="scheduledAt" type="datetime-local" />
+            </div>
+
+            <div class="form-group">
+              <label for="paymentMethod">Payment Method</label>
+              <select id="paymentMethod">
+                <option value="cash">Cash (Exact Fare)</option>
+                <option value="gcash">GCash (Manual Transfer)</option>
+              </select>
+            </div>
+
+            <!-- Pre-booking GCash Info Card -->
+            <div id="prebookGcashCard" class="gcash-card hidden" style="margin-bottom:0.85rem;">
+              <div class="gcash-header">
+                <strong style="color:var(--teal);font-size:0.88rem;">GCash Manual Payment Preview</strong>
+                <span class="badge badge-teal">Zero Fee</span>
+              </div>
+              <div class="gcash-grid">
+                <div class="gcash-qr-box" id="prebookGcashQr"></div>
+                <div class="small">
+                  <div class="muted">Exact Total Locked Fare:</div>
+                  <strong style="font-size:1.12rem;color:var(--teal);" id="prebookGcashFare">₱0.00</strong>
+                  <div class="muted" style="margin-top:0.2rem;">
+                    Driver's GCash name &amp; number appear immediately once matched (you can also enter your Ref # during the ride).
+                  </div>
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="gcashRefNo">GCash Reference # (Optional now, editable during trip)</label>
+                <input id="gcashRefNo" type="text" placeholder="e.g. 901234567890" />
+              </div>
+            </div>
+
+            <!-- Instant Server-Locked Fare Breakdown Card -->
+            <div class="fare-card" id="fareBreakdownCard">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <strong style="font-size:0.9rem;color:var(--teal);">Fare Breakdown</strong>
+                <span class="badge badge-amber" id="fareFuelTierBadge">Fuel: Normal</span>
+              </div>
+              <div class="muted small" id="fareOrdinanceSubtitle" style="margin-bottom:0.5rem;">
+                Digos City Ordinance Rate &bull; Fuel Tier: Normal
+              </div>
+
+              <div class="fare-row">
+                <span>Base Fare (<span id="fbBaseKm">2.0</span> km)</span>
+                <span id="fbBaseFare">₱0.00</span>
+              </div>
+              <div class="fare-row">
+                <span>Distance Charge (<span id="fbExtraKm">0.00</span> km extra)</span>
+                <span id="fbDistanceCharge">₱0.00</span>
+              </div>
+              <div class="fare-row hidden" id="fbSpecialRow">
+                <span>Special Trip Adjustment</span>
+                <span id="fbSpecialAmount">₱0.00</span>
+              </div>
+              <div class="fare-row surcharge">
+                <span>Active Fuel Surcharge</span>
+                <span id="fbFuelSurcharge">₱0.00</span>
+              </div>
+              <div class="fare-row discount">
+                <span id="fbDiscountLabel">Statutory Discount (0%)</span>
+                <span id="fbDiscountAmount">-₱0.00</span>
+              </div>
+
+              <div class="fare-total">
+                <div>
+                  <div style="font-weight:700;font-size:0.9rem;">Total Locked Fare</div>
+                  <div class="muted small" id="fbRouteSummary">Select pickup &amp; drop-off</div>
+                </div>
+                <strong id="fbTotalFare">₱0.00</strong>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-accent btn-block" id="confirmBookingBtn" style="margin-top:0.85rem;">
+              Lock Fare &amp; Request Ride
+            </button>
+          </section>
+        </div>
+
+        <!-- TAB 2: TRIPS (Ride History + Incident Reporting + Offline Vault) -->
+        <div id="pTabTrips" class="p-tab-panel hidden">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">My Rides &amp; History</h3>
+                <span class="muted small">Tap Report to flag overcharging or safety concerns</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="openComplaintModalBtn">Report</button>
+            </div>
+            <div id="historyList" class="list-stack">
+              <div class="muted small">No rides recorded yet.</div>
+            </div>
+          </section>
+
+          <section class="card" style="margin-top:0.85rem;">
+            <div class="card-header">
+              <h3 style="margin:0;">Offline Safety Vault</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="tripsOpenVaultBtn">Open Vault</button>
+            </div>
+            <p class="muted small" style="margin:0;">
+              Your active trip's driver Body #, TODA name, locked fare, and Digos City emergency hotlines are cached in IndexedDB for offline viewing.
+            </p>
+          </section>
+        </div>
+
+        <!-- TAB 3: PROFILE (Full Name, Phone, Emergency Contact, Discount ID) -->
+        <div id="pTabProfile" class="p-tab-panel hidden">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">Commuter Profile</h3>
+                <span class="muted small" id="profileEmailSub"></span>
+              </div>
+              <div id="profileDiscountStatusBadge"></div>
+            </div>
+
+            <div id="profileError" class="inline-error hidden" role="alert"></div>
+
+            <form id="passengerProfileForm">
+              <div class="form-group">
+                <label for="profFullName">Full Name</label>
+                <input id="profFullName" type="text" required />
+              </div>
+              <div class="form-group">
+                <label for="profPhone">Mobile Number</label>
+                <input id="profPhone" type="tel" required />
+              </div>
+
+              <div style="border-top:1px solid var(--border);margin:0.8rem 0;padding-top:0.75rem;">
+                <strong class="small" style="color:var(--teal);display:block;margin-bottom:0.5rem;">Emergency Contact (Safety)</strong>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="profEmergName">Contact Name</label>
+                    <input id="profEmergName" type="text" placeholder="e.g. Elena Villanueva" />
+                  </div>
+                  <div class="form-group">
+                    <label for="profEmergPhone">Contact Number</label>
+                    <input id="profEmergPhone" type="tel" placeholder="0917-000-0000" />
+                  </div>
+                </div>
+              </div>
+
+              <div style="border-top:1px solid var(--border);margin:0.8rem 0;padding-top:0.75rem;">
+                <strong class="small" style="color:var(--teal);display:block;margin-bottom:0.5rem;">Statutory 20% Discount ID</strong>
+                <div class="form-group">
+                  <label for="profDiscountType">Discount Category</label>
+                  <select id="profDiscountType">
+                    <option value="none">Regular Commuter (0%)</option>
+                    <option value="student">Student (20% Off — RA 11314)</option>
+                    <option value="senior">Senior Citizen (20% Off — RA 9994)</option>
+                    <option value="pwd">PWD (20% Off — RA 10754)</option>
+                  </select>
+                </div>
+                <div id="profIdUploadWrap" class="form-group hidden">
+                  <label for="profDiscountIdRef">ID Number / Reference</label>
+                  <input id="profDiscountIdRef" type="text" placeholder="e.g. UM-DIGOS-2026-4410" />
+                  <label for="profDiscountFile" style="margin-top:0.55rem;">Upload ID Photo (Optional)</label>
+                  <input id="profDiscountFile" type="file" accept="image/*,.pdf" />
+                  <div class="muted small" id="profFileHint" style="margin-top:0.25rem;"></div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block" id="saveProfileBtn">Save Profile Changes</button>
+            </form>
+
+            <div style="margin-top:0.9rem;padding-top:0.8rem;border-top:1px solid var(--border);display:flex;gap:0.5rem;">
+              <button type="button" class="btn btn-outline btn-sm" id="profileVaultBtn" style="flex:1;">Offline Vault</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="mobileLogoutBtn" style="flex:1;">Sign Out</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar (Mobile fixed, Desktop pinned inside sidebar) -->
+      <nav class="grab-nav" aria-label="Passenger navigation">
+        <button type="button" class="grab-nav-btn active" data-ptab="book">
+          <span class="grab-nav-icon">📍</span>
+          <span>Book</span>
+        </button>
+        <button type="button" class="grab-nav-btn" data-ptab="trips">
+          <span class="grab-nav-icon">🧾</span>
+          <span>Trips</span>
+        </button>
+        <button type="button" class="grab-nav-btn" data-ptab="profile">
+          <span class="grab-nav-icon">👤</span>
+          <span>Profile</span>
+        </button>
+      </nav>
+    </aside>
+  </main>
+
+  <!-- SOS Emergency Modal -->
+  <div id="sosModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sosModalTitle">
+    <div class="modal-card">
+      <div class="card-header" style="border-bottom-color:rgba(220,38,38,0.25);">
+        <h3 id="sosModalTitle" style="color:var(--sos);margin:0;">SOS Emergency Alert</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="sosModal">Close</button>
+      </div>
+      <p class="small">
+        Immediately alerts the <strong>Digos City LGU Operations Portal</strong> and live trip link viewers with your GPS coordinates and assigned TODA Body #.
+      </p>
+      <div id="sosError" class="inline-error hidden"></div>
+      <div class="form-group">
+        <label for="sosMessage">Emergency Message</label>
+        <textarea id="sosMessage">Emergency SOS — I need immediate assistance on my Digos City ride.</textarea>
+      </div>
+      <div style="margin-bottom:0.85rem;">
+        <div class="small" style="font-weight:700;margin-bottom:0.4rem;">Digos City Emergency Hotlines</div>
+        <div id="sosHotlinesBox"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close-modal="sosModal">Cancel</button>
+        <button type="button" class="btn btn-sos" id="confirmSosBtn">Send SOS Alert Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Overcharge / Incident Modal -->
+  <div id="complaintModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="complaintModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3 id="complaintModalTitle" style="margin:0;">Report Overcharge or Incident</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="complaintModal">Close</button>
+      </div>
+      <div id="complaintError" class="inline-error hidden"></div>
+      <form id="complaintForm">
+        <div class="form-group">
+          <label for="complaintBookingId">Related Trip</label>
+          <select id="complaintBookingId"></select>
+        </div>
+        <div class="form-group">
+          <label for="complaintCategory">Category</label>
+          <select id="complaintCategory">
+            <option value="Overcharging">Overcharging / Refused Ordinance Fare</option>
+            <option value="Refused Discount">Refused 20% Student / Senior / PWD Discount</option>
+            <option value="Unsafe Driving">Unsafe Driving / Route Deviation</option>
+            <option value="Driver Misconduct">Driver Misconduct / Discourtesy</option>
+            <option value="Lost Item">Lost Item</option>
+            <option value="Other">Other Safety Concern</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="complaintDesc">Incident Details</label>
+          <textarea id="complaintDesc" placeholder="Include fare asked, body number, or what happened..." required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="complaintModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitComplaintBtn">Submit Report to LGU</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Offline Safety Vault Modal -->
+  <div id="vaultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vaultModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3 id="vaultModalTitle" style="margin:0;">Offline Safety Vault (IndexedDB)</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="vaultModal">Close</button>
+      </div>
+      <p class="muted small">Saved on your device so you can check your driver Body #, TODA, locked fare, and emergency numbers even offline.</p>
+      <div id="vaultTripContent" class="list-item" style="margin-bottom:0.85rem;background:var(--bg);"></div>
+      <div class="small" style="font-weight:700;margin-bottom:0.4rem;">Cached Digos Emergency Hotlines</div>
+      <div id="vaultHotlinesBox"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="/js/passenger.js"></script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F4C5C" />
+  <title>TuktukGo (DigosRide) — Digos City Ordinance E-Hailing & Commuter Safety</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">TG</span>
+      <span>
+        TuktukGo <span style="font-weight:500;opacity:0.9;">(DigosRide)</span>
+        <span class="brand-sub">Digos City, Davao del Sur</span>
+      </span>
+    </a>
+    <div class="topbar-right" id="topbarActions">
+      <span class="badge badge-amber" id="activeFareHeaderPill">Loading active ordinance...</span>
+    </div>
+  </header>
+
+  <main class="landing-shell">
+    <!-- Left Column: Value Proposition & Live Ordinance Snapshot -->
+    <section>
+      <div class="hero-kicker">Digos City LGU Ordinance-Aligned Mobility</div>
+      <h1 class="hero-title">Fair, locked pedicab &amp; tricycle fares — with live commuter safety.</h1>
+      <p class="hero-lead">
+        TuktukGo (DigosRide) brings transparent ordinance-computed fares, dynamic fuel-hike tiers, verified TODA/MTOP drivers, and one-tap SOS &amp; family trip sharing to Digos City commuters.
+      </p>
+
+      <div class="feature-grid">
+        <div class="feature-item">
+          <strong>Server-Locked Ordinance Fares</strong>
+          <span>Base fare + road-snapped distance + LGU active fuel tier, minus automatic 20% Student/Senior/PWD discounts.</span>
+        </div>
+        <div class="feature-item">
+          <strong>Verified TODA &amp; MTOP Fleet</strong>
+          <span>Every driver displays Body #, Plate #, TODA association, and LGU-verified franchise status.</span>
+        </div>
+        <div class="feature-item">
+          <strong>Real-Time GPS &amp; Share Link</strong>
+          <span>Share a live read-only trip tracker with family and friends — zero login required for viewers.</span>
+        </div>
+        <div class="feature-item">
+          <strong>Offline-Ready Safety (PWA)</strong>
+          <span>Active driver details, locked fare, and Digos emergency hotlines remain cached in IndexedDB even offline.</span>
+        </div>
+      </div>
+
+      <div class="card" id="publicOrdinanceCard">
+        <div class="card-header">
+          <div>
+            <h3 style="margin:0;">Active Digos Fare Matrix</h3>
+            <span class="muted small" id="ordRefText">Fetching active ordinance...</span>
+          </div>
+          <span class="badge badge-teal" id="fuelTierBadge">Fuel: Normal</span>
+        </div>
+        <div class="form-row">
+          <div>
+            <div class="muted small">Base Fare</div>
+            <strong id="ordBaseFare" style="font-size:1.2rem;color:var(--teal);">₱15.00</strong>
+            <span class="muted small" id="ordBaseKm">for first 2.0 km</span>
+          </div>
+          <div>
+            <div class="muted small">Succeeding Rate</div>
+            <strong id="ordPerKm" style="font-size:1.2rem;color:var(--teal);">₱3.00 / km</strong>
+            <span class="muted small" id="ordFuelSurcharge">+ ₱0.00 fuel surcharge</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Auth Card -->
+    <section class="card" style="box-shadow:var(--shadow-md);">
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Sign In</button>
+        <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <!-- Existing Session Banner -->
+      <div id="alreadyLoggedInBox" class="inline-info hidden">
+        Signed in as <strong id="loggedInSummary"></strong>.
+        <div style="margin-top:0.55rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <a id="continuePortalBtn" href="/passenger" class="btn btn-primary btn-sm">Open My Portal</a>
+          <button type="button" id="quickLogoutBtn" class="btn btn-outline btn-sm">Switch Account</button>
+        </div>
+      </div>
+
+      <div id="authError" class="inline-error hidden" role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="you@padyakgo.local" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Sign In to TuktukGo</button>
+
+        <div class="demo-box">
+          <div class="muted small" style="font-weight:700;margin-bottom:0.5rem;">Quick Demo Accounts (Click to Sign In):</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+            <button type="button" class="demo-chip" data-email="passenger@padyakgo.local" data-pass="Pass123!">
+              <strong>Passenger (Student 20%)</strong>
+              <span>passenger@padyakgo.local</span>
+            </button>
+            <button type="button" class="demo-chip" data-email="driver@padyakgo.local" data-pass="Driver123!">
+              <strong>Driver (DG-104 Verified)</strong>
+              <span>driver@padyakgo.local</span>
+            </button>
+            <button type="button" class="demo-chip" data-email="admin@padyakgo.local" data-pass="Admin123!">
+              <strong>LGU Admin Portal</strong>
+              <span>admin@padyakgo.local</span>
+            </button>
+            <button type="button" class="demo-chip" style="border-color:var(--amber-border);" data-email="super@tuktukgo.local" data-pass="Super123!">
+              <strong style="color:var(--amber-dark);">Superadmin (All Views)</strong>
+              <span>super@tuktukgo.local</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regRole">Account Role</label>
+            <select id="regRole">
+              <option value="passenger">Passenger / Commuter</option>
+              <option value="driver">Tricycle / Pedicab Driver</option>
+            </select>
+          </div>
+          <div class="form-group" id="regDiscountGroup">
+            <label for="regDiscount">Statutory Discount</label>
+            <select id="regDiscount">
+              <option value="none">Regular (None)</option>
+              <option value="student">Student (20% Off)</option>
+              <option value="senior">Senior Citizen (20% Off)</option>
+              <option value="pwd">PWD (20% Off)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regName">Full Name</label>
+          <input id="regName" type="text" placeholder="Juan Dela Cruz" required />
+        </div>
+        <div class="form-group">
+          <label for="regPhone">Mobile Number (OTP Verified)</label>
+          <div class="input-with-action">
+            <input id="regPhone" type="tel" placeholder="0917-000-0000" required />
+            <button type="button" class="btn btn-outline btn-sm" id="sendOtpBtn">Send OTP</button>
+          </div>
+        </div>
+
+        <div id="otpVerifyBox" class="otp-box hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+            <strong class="small" style="color:var(--teal);">Phone OTP Verification</strong>
+            <span id="otpStatusBadge" class="badge badge-amber">Awaiting Code</span>
+          </div>
+          <div class="input-with-action">
+            <input id="regOtpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" />
+            <button type="button" class="btn btn-primary btn-sm" id="verifyOtpBtn">Verify OTP</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regEmail">Email Address</label>
+            <input id="regEmail" type="email" placeholder="juan@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password (min 6 chars)</label>
+            <input id="regPassword" type="password" placeholder="Create password" required />
+          </div>
+        </div>
+
+        <!-- Driver-only Fields -->
+        <div id="driverFields" class="hidden" style="border-top:1px solid var(--border);padding-top:0.85rem;margin-top:0.5rem;">
+          <div class="muted small" style="font-weight:700;color:var(--teal);margin-bottom:0.65rem;">
+            TODA &amp; MTOP Franchise Details (Reviewed by Digos LGU Admin)
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regToda">TODA Name</label>
+              <input id="regToda" type="text" placeholder="UM-Digos Market TODA" />
+            </div>
+            <div class="form-group">
+              <label for="regBody">Body Number</label>
+              <input id="regBody" type="text" placeholder="DG-305" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regPlate">Plate Number</label>
+              <input id="regPlate" type="text" placeholder="MC-9012" />
+            </div>
+            <div class="form-group">
+              <label for="regMtop">MTOP Number</label>
+              <input id="regMtop" type="text" placeholder="MTOP-2026-305" />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-block" id="registerSubmitBtn">Create Account</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

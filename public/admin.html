@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F4C5C" />
+  <title>Digos LGU Admin Portal — TuktukGo (DigosRide)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/admin">
+      <span class="brand-mark">TG</span>
+      <span>
+        TuktukGo LGU Admin Portal
+        <span class="brand-sub">Digos City Transport &amp; Commuter Safety Operations</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <span class="user-pill">
+        <span class="live-dot" id="sseDot"></span>
+        <span id="adminUserPill">Loading...</span>
+      </span>
+      <button type="button" class="btn btn-topbar" id="refreshAdminBtn">Refresh</button>
+      <button type="button" class="btn btn-topbar" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <main class="admin-shell">
+    <!-- Active SOS Urgent Alert Bar -->
+    <div id="adminSosUrgentBar" class="sos-banner hidden" style="margin-bottom:1rem;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+      <div>
+        <strong id="adminSosUrgentTitle">ACTIVE SOS ALERT IN DIGOS CITY</strong>
+        <div class="small" id="adminSosUrgentText"></div>
+      </div>
+      <button type="button" class="btn btn-sm" style="background:#fff;color:var(--sos-dark);" id="jumpToSosTabBtn">Open SOS Queue</button>
+    </div>
+
+    <!-- KPI Summary Row -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Trips</div>
+        <div class="kpi-value" id="kpiActiveTrips">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Online Verified Drivers</div>
+        <div class="kpi-value" id="kpiOnlineDrivers">0</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Pending Driver Verifications</div>
+        <div class="kpi-value" id="kpiPendingDrivers">0</div>
+      </div>
+      <div class="kpi-card sos">
+        <div class="kpi-label">Active SOS Alerts</div>
+        <div class="kpi-value" id="kpiActiveSos">0</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Open Complaints</div>
+        <div class="kpi-value" id="kpiOpenComplaints">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Fuel Tier</div>
+        <div class="kpi-value" style="font-size:1.25rem;" id="kpiFuelTier">Normal</div>
+      </div>
+    </section>
+
+    <!-- 5 Portal Tabs -->
+    <nav class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="operations">1. Live Operations Map &amp; Active Trips</button>
+      <button type="button" class="tab-btn" data-tab="fares">2. Ordinance Fare Matrix &amp; Fuel Tiers</button>
+      <button type="button" class="tab-btn" data-tab="drivers">3. Driver &amp; TODA Verification</button>
+      <button type="button" class="tab-btn" data-tab="safety">4. SOS Alerts &amp; Complaints</button>
+      <button type="button" class="tab-btn" data-tab="audit">5. Audit Logs</button>
+    </nav>
+
+    <!-- TAB 1: Live Operations Map & Active Trips -->
+    <section id="tab-operations" class="tab-panel">
+      <div class="admin-map-grid">
+        <div class="card" style="padding:0.75rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;">
+            <strong>Digos City Live Fleet &amp; SOS Map</strong>
+            <span class="muted small">Teal/Dark = Drivers • Red = Active SOS • Lines = Active Trips</span>
+          </div>
+          <div id="adminMap" class="admin-map"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 style="margin:0;">Active Trips Monitor</h3>
+            <span class="badge badge-teal" id="activeTripsCountBadge">0 active</span>
+          </div>
+          <div id="adminActiveTripsList" class="list-stack" style="max-height:440px;overflow-y:auto;">
+            <div class="muted small">No active trips right now.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Ordinance Fare Matrix & Fuel-Hike Tier Switcher -->
+    <section id="tab-fares" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-header">
+          <div>
+            <h3 style="margin:0;">Dynamic Fuel-Hike Surcharge Tier Switcher</h3>
+            <span class="muted small">Activating a tier immediately updates server-side fare computation and notifies all active clients via SSE.</span>
+          </div>
+        </div>
+        <div id="fuelTierGrid" class="fuel-tier-grid"></div>
+      </div>
+
+      <div class="admin-map-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 style="margin:0;">Digos City Ordinance Fare Matrix</h3>
+              <span class="muted small">Edit base fare, base distance, per-km rate, and special trip multiplier</span>
+            </div>
+          </div>
+          <div id="fareFormError" class="inline-error hidden"></div>
+          <form id="fareMatrixForm">
+            <div class="form-group">
+              <label for="fmOrdinanceRef">Ordinance Reference / Title</label>
+              <input id="fmOrdinanceRef" type="text" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="fmBaseFare">Base Fare (PHP)</label>
+                <input id="fmBaseFare" type="number" step="0.50" min="1" required />
+              </div>
+              <div class="form-group">
+                <label for="fmBaseKm">Base Distance Covered (km)</label>
+                <input id="fmBaseKm" type="number" step="0.1" min="0.5" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="fmSucceeding">Succeeding Rate per km (PHP)</label>
+                <input id="fmSucceeding" type="number" step="0.50" min="0" required />
+              </div>
+              <div class="form-group">
+                <label for="fmSpecialMult">Special Trip Multiplier</label>
+                <input id="fmSpecialMult" type="number" step="0.1" min="1" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="fmEffectiveDate">Effective Date</label>
+              <input id="fmEffectiveDate" type="date" required />
+            </div>
+            <button type="submit" class="btn btn-primary" id="saveFareMatrixBtn">Save &amp; Publish Ordinance Matrix</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 style="margin:0;">Live Ordinance Fare Preview</h3>
+            <span class="badge badge-amber">3.5 km sample</span>
+          </div>
+          <p class="muted small">Instant check of how current ordinance + active fuel tier calculate a 3.5 km Digos ride:</p>
+          <div id="farePreviewBox" class="list-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Driver & TODA Verification Table -->
+    <section id="tab-drivers" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 style="margin:0;">Driver, TODA &amp; MTOP Franchise Verification</h3>
+            <span class="muted small">Verify pending drivers before they can go online or accept commuter bookings.</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Driver &amp; Contact</th>
+                <th>TODA Association</th>
+                <th>Body / Plate / MTOP</th>
+                <th>Presence</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="driversTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SOS Alerts & Incident/Complaint Resolution Queue -->
+    <section id="tab-safety" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-header">
+          <h3 style="margin:0;color:var(--sos);">SOS Emergency Alerts Queue</h3>
+          <span class="badge badge-sos" id="sosQueueCount">0 active</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Alert / Time</th>
+                <th>Triggered By</th>
+                <th>Ride &amp; Unit</th>
+                <th>Coordinates &amp; Message</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="sosTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 style="margin:0;">Overcharge &amp; Incident Complaints</h3>
+          <span class="badge badge-amber" id="complaintsQueueCount">0 open</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID / Time</th>
+                <th>Reporter</th>
+                <th>Category &amp; Trip</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="complaintsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Audit Logs -->
+    <section id="tab-audit" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 style="margin:0;">System Audit Logs</h3>
+            <span class="muted small">Immutable governance trail for fare changes, fuel-tier switches, verifications, and SOS resolutions</span>
+          </div>
+          <input id="auditSearchInput" type="text" placeholder="Filter action or details..." style="max-width:260px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

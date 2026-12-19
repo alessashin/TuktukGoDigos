@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" rx="36" fill="#0F4C5C"/>
+  <rect x="24" y="24" width="144" height="144" rx="28" fill="none" stroke="#E36414" stroke-width="6"/>
+  <text x="96" y="106" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="60" fill="#F8FAFC">TG</text>
+  <text x="96" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="18" letter-spacing="2" fill="#E36414">DIGOS</text>
+</svg>
